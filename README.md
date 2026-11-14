@@ -71,7 +71,7 @@ The [Releases](https://github.com/unpins/quickjs/releases) page has standalone b
 - **No VFS / embedded data needed.** QuickJS's standard library is C, and the
   REPL is the only bundled script (embedded as above). `import` of external
   *JS* modules still works from the filesystem; loading external *native* (`.so`)
-  modules does not, as expected for one static binary (and is stubbed on
+  modules does not, as expected for one self-contained binary (and is stubbed on
   Windows upstream).
 - **Static linking, per target.** Linux/macOS link fully static (musl) /
   libSystem-only; on Windows `-static` folds libc, libwinpthread and libgcc in,
@@ -79,7 +79,7 @@ The [Releases](https://github.com/unpins/quickjs/releases) page has standalone b
 - **`qjsc` executable output.** `qjsc -c` / `qjsc -e` (emit a C bytecode array /
   a standalone-`main` C file) work out of the box. `qjsc`'s default
   *executable* output mode shells out to a C compiler and needs the QuickJS dev
-  headers/library, which a single static binary does not carry — so use it with
+  headers/library, which a single self-contained binary does not carry — so use it with
   an explicit `-c`/`-e`, or compile the emitted C yourself. The baked compiler
   path is neutralized to a bare `cc` (no `/nix/store` reference).
 - **Tests.** QuickJS's suite is the ECMAScript `test262` conformance corpus — a
