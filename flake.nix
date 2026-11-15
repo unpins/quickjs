@@ -25,18 +25,6 @@
     let
       ulib = unpins-lib.lib;
 
-      # Drop the example programs from the Makefile's PROGS. Upstream's `all`
-      # (which `install` depends on) also builds examples, including PIC shared
-      # objects (examples/*.so) that can't link against the static-musl crt on
-      # i686 (`R_386_PC32 against _start_c/_init/_fini without -fPIC`); we never
-      # ship them. Shared by the real build and the repl.c host bootstrap below.
-      dropExamples = ''
-        substituteInPlace Makefile \
-          --replace-fail 'PROGS+=examples/hello examples/test_fib' "" \
-          --replace-fail 'PROGS+=examples/hello_module' "" \
-          --replace-fail 'PROGS+=examples/fib.so examples/point.so' ""
-      '';
-
       # repl.c is QuickJS bytecode the interpreter embeds; upstream generates it
       # at build time with `qjsc -s -c -o repl.c -m repl.js`. In a cross build
       # that runs the TARGET qjsc — fine under qemu for the linux crosses, but on
@@ -50,7 +38,6 @@
         pname = "quickjs-repl-c";
         inherit (q) version src;
         dontConfigure = true;
-        postPatch = dropExamples;
         buildPhase = ''
           runHook preBuild
           for s in quickjs dtoa libregexp libunicode cutils quickjs-libc qjsc; do
@@ -64,26 +51,17 @@
         installPhase = "cp repl.c $out";
       };
 
-      # Strip the examples and inject the host-generated repl.c (neutralising
-      # its Makefile rule so the target qjsc never runs).
+      # Makefile edits as patches (each says why), plus the host-generated
+      # repl.c.
       retarget = pkgs: drv: drv.overrideAttrs (old: {
-        postPatch = (old.postPatch or "") + dropExamples + ''
+        patches = (old.patches or [ ]) ++ [
+          ./patches/makefile-no-examples.patch
+          ./patches/makefile-repl-pregenerated.patch
+          ./patches/makefile-qjsc-defines.patch
+        ];
+        postPatch = (old.postPatch or "") + ''
           cp ${preGenRepl pkgs} repl.c
           chmod +w repl.c
-          substituteInPlace Makefile \
-            --replace-fail 'repl.c: $(QJSC) repl.js' 'repl.c: repl.js' \
-            --replace-fail '$(QJSC) -s -c -o $@ -m repl.js' 'touch -c $@'
-          # Neutralise the store paths qjsc bakes for its executable-output mode
-          # (the cc it shells out to + the prefix it looks for quickjs.h/.a in).
-          # With PREFIX=$(out) the engine build would bake a /nix/store/…-quickjs
-          # path into the folded binary as dead rodata (nix registers no reference
-          # — the closure stays empty — but it's an ugly leak the published
-          # multicall.nix already scrubbed). Pin both to bare cc / /usr/local.
-          substituteInPlace Makefile \
-            --replace-fail 'QJSC_DEFINES:=-DCONFIG_CC=\"$(QJSC_CC)\" -DCONFIG_PREFIX=\"$(PREFIX)\"' \
-                           'QJSC_DEFINES:=-DCONFIG_CC=\"cc\" -DCONFIG_PREFIX=\"/usr/local\"' \
-            --replace-fail 'QJSC_HOST_DEFINES:=-DCONFIG_CC=\"$(HOST_CC)\" -DCONFIG_PREFIX=\"$(PREFIX)\"' \
-                           'QJSC_HOST_DEFINES:=-DCONFIG_CC=\"cc\" -DCONFIG_PREFIX=\"/usr/local\"'
         '';
       });
     in
@@ -109,7 +87,14 @@
           { name = "qjsc"; noMan = true; }
         ];
       };
-      build = pkgs: retarget pkgs pkgs.pkgsStatic.quickjs;
+      # Upstream's quick in-tree suite (`make test`); test262 is an external
+      # corpus and stays out. CONFIG_SHARED_LIBS= drops the two tests that load
+      # a native .so module, which a static binary cannot.
+      build = pkgs: (retarget pkgs pkgs.pkgsStatic.quickjs).overrideAttrs {
+        doCheck = pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform;
+        checkTarget = "test";
+        checkFlags = [ "CONFIG_SHARED_LIBS=" ];
+      };
       windowsBuild = pkgs:
         let cross = ulib.mingwStaticCross pkgs; in
         (retarget pkgs cross.quickjs).overrideAttrs (o: {
@@ -125,14 +110,7 @@
           # repl.c `retarget` injects is already host-generated) and looks for a
           # build-host gcc that isn't on PATH.
           makeFlags = (o.makeFlags or [ ]) ++ [ "CONFIG_WIN32=y" "CROSS_PREFIX=" ];
-          # run-test262 sits in PROGS unconditionally and #includes <ftw.h>,
-          # which mingw doesn't ship. It's a test driver we never ship, so drop
-          # it the same way dropExamples drops the examples.
-          postPatch = (o.postPatch or "") + ''
-            substituteInPlace Makefile \
-              --replace-fail 'PROGS=qjs$(EXE) qjsc$(EXE) run-test262$(EXE)' \
-                             'PROGS=qjs$(EXE) qjsc$(EXE)'
-          '';
+          patches = (o.patches or [ ]) ++ [ ./patches/makefile-windows-no-run-test262.patch ];
         });
     };
 }
