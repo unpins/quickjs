@@ -55,10 +55,6 @@ The [Releases](https://github.com/unpins/quickjs/releases) page has standalone b
 
 ## Build notes
 
-- **Upstream source, not nixpkgs.** We build from Fabrice Bellard's upstream
-  git (`2026-06-04`). nixpkgs pins the older `2025-09-13` release, which carries
-  three open CVEs (`knownVulnerabilities`); the version we ship lands after those
-  memory-handling fixes.
 - **Single multicall binary.** `qjs` (interpreter) and `qjsc` (bytecode
   compiler) are folded into one `$out/bin/quickjs`, selected by command name
   (`argv[0]`) or by `--unpin-program=<name>`. `quickjs` is the suite's name, not

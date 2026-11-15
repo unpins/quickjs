@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The source is now nixpkgs' QuickJS `2026-06-04` release tarball instead of
+  our own pin of the upstream git tree. Same version; the binaries for Linux
+  and Windows came out byte for byte the same.
+
 ## [2026-06-04-1] - 2026-09-26
 
 Initial release — QuickJS `2026-06-04` as a single self-contained binary, built

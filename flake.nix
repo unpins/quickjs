@@ -15,12 +15,6 @@
   # as UNPIN_META aliases; `quickjs` itself is not a program, so a bare
   # invocation lists the two.
   #
-  # We take the source straight from Fabrice Bellard's upstream git rather than
-  # nixpkgs: nixpkgs pins the older 2025-09-13 release, which carries three open
-  # CVEs (knownVulnerabilities, fix pending upstream). The 2026-06-04 HEAD lands
-  # after those memory-handling fixes, so we fetch it directly and clear the
-  # (now-stale) knownVulnerabilities marker.
-  #
   # QuickJS needs none of the VFS machinery perl (@INC) / python (stdlib zip)
   # require — the REPL is compiled to bytecode and linked in, the stdlib is C —
   # and unlike lua there is no readline/terminfo leak (qjs line-edits in JS via
@@ -30,14 +24,6 @@
   outputs = { self, unpins-lib }:
     let
       ulib = unpins-lib.lib;
-
-      # Bellard upstream HEAD ("new release", VERSION 2026-06-04) — newer than
-      # nixpkgs' 2025-09-13 and past the memory-buffer CVE fixes.
-      qjsSrc = rev: hash: builtins.fetchTarball {
-        url = "https://github.com/bellard/quickjs/archive/${rev}.tar.gz";
-        sha256 = hash;
-      };
-      srcHEAD = qjsSrc "3d5e064e9" "0zvigrq2synxhkx9qradgja8saskf9ipfjvb48yls2s7jr6g8hgq";
 
       # Drop the example programs from the Makefile's PROGS. Upstream's `all`
       # (which `install` depends on) also builds examples, including PIC shared
@@ -60,16 +46,15 @@
       # word-size independent, so generate repl.c ONCE on the build host (a native
       # qjsc, the same trick upstream's Makefile uses for cross) and inject it —
       # no target qjsc ever runs, identical bytes on every arch.
-      preGenRepl = pkgs: pkgs.pkgsBuildBuild.stdenv.mkDerivation {
+      preGenRepl = pkgs: let q = pkgs.pkgsBuildBuild.quickjs; in pkgs.pkgsBuildBuild.stdenv.mkDerivation {
         pname = "quickjs-repl-c";
-        version = "2026-06-04";
-        src = srcHEAD;
+        inherit (q) version src;
         dontConfigure = true;
         postPatch = dropExamples;
         buildPhase = ''
           runHook preBuild
           for s in quickjs dtoa libregexp libunicode cutils quickjs-libc qjsc; do
-            $CC -O2 -D_GNU_SOURCE -DCONFIG_VERSION='"2026-06-04"' \
+            $CC -O2 -D_GNU_SOURCE -DCONFIG_VERSION='"${q.version}"' \
               -DCONFIG_CC='"cc"' -DCONFIG_PREFIX='"/usr/local"' -c "$s.c" -o "$s.o"
           done
           $CC *.o -o host-qjsc -lm -ldl -lpthread
@@ -79,14 +64,9 @@
         installPhase = "cp repl.c $out";
       };
 
-      # Repoint pkgsStatic.quickjs at upstream HEAD, drop the stale
-      # knownVulnerabilities (they describe the old release we no longer build),
-      # strip the examples, and inject the host-generated repl.c (neutralising its
-      # Makefile rule so the target qjsc never runs).
+      # Strip the examples and inject the host-generated repl.c (neutralising
+      # its Makefile rule so the target qjsc never runs).
       retarget = pkgs: drv: drv.overrideAttrs (old: {
-        version = "2026-06-04";
-        src = srcHEAD;
-        meta = (old.meta or { }) // { knownVulnerabilities = [ ]; };
         postPatch = (old.postPatch or "") + dropExamples + ''
           cp ${preGenRepl pkgs} repl.c
           chmod +w repl.c
@@ -112,9 +92,7 @@
       name = "quickjs";
       pkgsAttr = "quickjs";
       # QuickJS ships no man pages (docs are texi → pdf/html only), so there is
-      # nothing to embed. Disabling embedMan also avoids the windows man-graft,
-      # which would otherwise reference the stock nixpkgs `quickjs` (the older
-      # 2025-09-13 release with open CVEs → knownVulnerabilities eval error).
+      # nothing to embed.
       embedMan = false;
       # qjs has no `--version` flag (its banner only prints via `-h`, which
       # exits 1), so smoke by evaluating a computed marker — proves the
