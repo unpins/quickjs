@@ -1,0 +1,26 @@
+Drop the example programs from PROGS. `all` (which `install` depends on)
+also builds them, including PIC shared objects (examples/*.so) that cannot
+link against the static-musl crt on i686 (R_386_PC32 against
+_start_c/_init/_fini without -fPIC). None of them ships.
+
+--- a/Makefile
++++ b/Makefile
+@@ -232,15 +232,15 @@
+ ifndef CONFIG_ASAN
+ ifndef CONFIG_MSAN
+ ifndef CONFIG_UBSAN
+-PROGS+=examples/hello examples/test_fib
++
+ # no -m32 option in qjsc
+ ifndef CONFIG_M32
+ ifndef CONFIG_WIN32
+-PROGS+=examples/hello_module
++
+ endif
+ endif
+ ifdef CONFIG_SHARED_LIBS
+-PROGS+=examples/fib.so examples/point.so
++
+ endif
+ endif
+ endif

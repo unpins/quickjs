@@ -1,0 +1,14 @@
+run-test262 is in PROGS unconditionally and includes <ftw.h>, which mingw
+does not ship. It is a test driver we never ship.
+
+--- a/Makefile
++++ b/Makefile
+@@ -212,7 +212,7 @@
+ endif
+ endif
+ 
+-PROGS=qjs$(EXE) qjsc$(EXE) run-test262$(EXE)
++PROGS=qjs$(EXE) qjsc$(EXE)
+ 
+ ifneq ($(CROSS_PREFIX),)
+ QJSC_CC=gcc

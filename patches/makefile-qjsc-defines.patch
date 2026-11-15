@@ -1,0 +1,20 @@
+qjsc bakes the C compiler and the install prefix it uses in its
+executable-output mode. With PREFIX=$(out) that is a /nix/store path, dead
+rodata in the shipped binary; point both at a bare cc and /usr/local.
+
+--- a/Makefile
++++ b/Makefile
+@@ -291,11 +291,11 @@
+ 
+ endif #CROSS_PREFIX
+ 
+-QJSC_DEFINES:=-DCONFIG_CC=\"$(QJSC_CC)\" -DCONFIG_PREFIX=\"$(PREFIX)\"
++QJSC_DEFINES:=-DCONFIG_CC=\"cc\" -DCONFIG_PREFIX=\"/usr/local\"
+ ifdef CONFIG_LTO
+ QJSC_DEFINES+=-DCONFIG_LTO
+ endif
+-QJSC_HOST_DEFINES:=-DCONFIG_CC=\"$(HOST_CC)\" -DCONFIG_PREFIX=\"$(PREFIX)\"
++QJSC_HOST_DEFINES:=-DCONFIG_CC=\"cc\" -DCONFIG_PREFIX=\"/usr/local\"
+ 
+ $(OBJDIR)/qjsc.o: CFLAGS+=$(QJSC_DEFINES)
+ $(OBJDIR)/qjsc.host.o: CFLAGS+=$(QJSC_HOST_DEFINES)

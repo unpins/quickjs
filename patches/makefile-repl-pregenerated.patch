@@ -1,0 +1,19 @@
+repl.c is QuickJS bytecode the interpreter embeds; upstream regenerates it
+with the just-built qjsc, which a cross build cannot run (arm64 qjsc on the
+Intel Mac builder: "Bad CPU type"). The flake generates repl.c once on the
+build host (the bytecode is endian and word-size independent) and copies it
+in; this rule just keeps that file.
+
+--- a/Makefile
++++ b/Makefile
+@@ -317,8 +317,8 @@
+ libquickjs.fuzz.a: $(patsubst %.o, %.fuzz.o, $(QJS_LIB_OBJS))
+ 	$(AR) rcs $@ $^
+ 
+-repl.c: $(QJSC) repl.js
+-	$(QJSC) -s -c -o $@ -m repl.js
++repl.c: repl.js
++	touch -c $@
+ 
+ ifneq ($(wildcard unicode/UnicodeData.txt),)
+ $(OBJDIR)/libunicode.o $(OBJDIR)/libunicode.nolto.o: libunicode-table.h
