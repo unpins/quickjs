@@ -7,6 +7,8 @@
 - The source is now nixpkgs' QuickJS `2026-06-04` release tarball instead of
   our own pin of the upstream git tree. Same version; the binaries for Linux
   and Windows came out byte for byte the same.
+- QuickJS's in-tree test suite now runs on every native build, so a regression
+  fails the build instead of shipping.
 
 ## [2026-06-04-1] - 2026-09-26
 

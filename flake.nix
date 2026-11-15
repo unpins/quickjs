@@ -15,12 +15,8 @@
   # as UNPIN_META aliases; `quickjs` itself is not a program, so a bare
   # invocation lists the two.
   #
-  # QuickJS needs none of the VFS machinery perl (@INC) / python (stdlib zip)
-  # require — the REPL is compiled to bytecode and linked in, the stdlib is C —
-  # and unlike lua there is no readline/terminfo leak (qjs line-edits in JS via
-  # raw tty). The one store-path leak is qjsc's baked-in CONFIG_CC / CONFIG_PREFIX
-  # (the compiler + install prefix qjsc shells out to in its executable-output
-  # mode); both are neutralized to bare `cc` / `/usr/local` in `retarget`.
+  # QuickJS needs no embedded data: the REPL is compiled to bytecode and linked
+  # in, the stdlib is C, and qjs line-edits in JS (no readline/terminfo).
   outputs = { self, unpins-lib }:
     let
       ulib = unpins-lib.lib;
@@ -69,8 +65,7 @@
       inherit self;
       name = "quickjs";
       pkgsAttr = "quickjs";
-      # QuickJS ships no man pages (docs are texi → pdf/html only), so there is
-      # nothing to embed.
+      # QuickJS ships no man pages.
       embedMan = false;
       # qjs has no `--version` flag (its banner only prints via `-h`, which
       # exits 1), so smoke by evaluating a computed marker — proves the

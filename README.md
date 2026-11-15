@@ -55,10 +55,9 @@ The [Releases](https://github.com/unpins/quickjs/releases) page has standalone b
 
 ## Build notes
 
-- **Single multicall binary.** `qjs` (interpreter) and `qjsc` (bytecode
-  compiler) are folded into one `$out/bin/quickjs`, selected by command name
-  (`argv[0]`) or by `--unpin-program=<name>`. `quickjs` is the suite's name, not
-  a program of its own, so a bare `quickjs` lists the two and exits 1.
+- **One binary for `qjs` and `qjsc`.** `qjs` (interpreter) and `qjsc` (bytecode
+  compiler) are one binary; run either by name or with
+  `--unpin-program=<name>`. A bare `quickjs` lists the two and exits 1.
 - **REPL embedded as bytecode.** The interactive REPL (`repl.js`) is compiled to
   QuickJS bytecode (`qjsc -c`) and linked into the binary — there is no external
   `.js` file to ship. That bytecode is architecture-independent (the same trick
@@ -69,16 +68,17 @@ The [Releases](https://github.com/unpins/quickjs/releases) page has standalone b
   *JS* modules still works from the filesystem; loading external *native* (`.so`)
   modules does not, as expected for one self-contained binary (and is stubbed on
   Windows upstream).
-- **Static linking, per target.** Linux/macOS link fully static (musl) /
-  libSystem-only; on Windows `-static` folds libc, libwinpthread and libgcc in,
-  so the `.exe` imports only system DLLs.
+- **Windows** is built with mingw. Its `os` module has no process, pipe or
+  symlink functions (`exec`, `waitpid`, `pipe`, `kill`, `dup`, `symlink`,
+  `readlink`, `lstat`), as upstream's Windows port does not provide them.
+- **No man pages:** upstream ships none.
 - **`qjsc` executable output.** `qjsc -c` / `qjsc -e` (emit a C bytecode array /
   a standalone-`main` C file) work out of the box. `qjsc`'s default
   *executable* output mode shells out to a C compiler and needs the QuickJS dev
   headers/library, which a single self-contained binary does not carry — so use it with
   an explicit `-c`/`-e`, or compile the emitted C yourself. The baked compiler
   path is neutralized to a bare `cc` (no `/nix/store` reference).
-- **Tests.** QuickJS's suite is the ECMAScript `test262` conformance corpus — a
-  large external data set run by a separate harness, not a quick in-tree `make
-  check` — so it isn't wired into the build. The release smoke test evaluates a
-  computed expression to confirm the interpreter runs JS.
+- **Tests:** QuickJS's in-tree test suite (`make test`) runs on native builds
+  (0 failures under static-musl) and is skipped on cross targets the build host
+  can't execute. Its two tests of native `.so` modules are left out, and the
+  external test262 corpus is not run.
