@@ -68,7 +68,7 @@ The [Releases](https://github.com/unpins/quickjs/releases) page has standalone b
   *JS* modules still works from the filesystem; loading external *native* (`.so`)
   modules does not, as expected for one self-contained binary (and is stubbed on
   Windows upstream).
-- **Windows** is built with mingw. Its `os` module has no process, pipe or
+- **Windows:** the `os` module has no process, pipe or
   symlink functions (`exec`, `waitpid`, `pipe`, `kill`, `dup`, `symlink`,
   `readlink`, `lstat`), as upstream's Windows port does not provide them.
 - **No man pages:** upstream ships none.
